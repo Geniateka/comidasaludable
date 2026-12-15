@@ -1,0 +1,1634 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlayAble Audit — Auditoría de Accesibilidad en Videojuegos</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --s1: #161b22;
+  --s2: #21262d;
+  --s3: #292e36;
+  --line: #30363d;
+  --tx: #f0f6fc;
+  --mu: #8b949e;
+  --ac: #2fd9c0;
+  --ac-dim: rgba(47, 217, 192, 0.14);
+  --ok: #3fb950;
+  --ok-dim: rgba(63, 185, 80, 0.14);
+  --warn: #d29922;
+  --warn-dim: rgba(210, 153, 34, 0.14);
+  --bad: #f85149;
+  --bad-dim: rgba(248, 81, 73, 0.14);
+  --radius: 10px;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at top right, rgba(47, 217, 192, 0.06), transparent 45%), var(--bg);
+  color: var(--tx);
+  font: 15px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+h1, h2, h3, h4 { line-height: 1.25; margin: 0 0 .5rem; font-weight: 700; }
+h1 { font-size: 1.65rem; letter-spacing: -0.02em; }
+h2 { font-size: 1.2rem; margin-top: 1.5rem; }
+h3 { font-size: 1.08rem; }
+p { margin: 0 0 .75rem; }
+
+:focus-visible {
+  outline: 3px solid var(--ac);
+  outline-offset: 2px;
+}
+
+.skip {
+  position: absolute;
+  left: -9999px;
+}
+.skip:focus {
+  left: 12px;
+  top: 12px;
+  background: var(--ac);
+  color: #04201c;
+  font-weight: 700;
+  padding: .6rem 1rem;
+  border-radius: 6px;
+  z-index: 99;
+}
+
+/* Layout principal */
+.app {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  min-height: 100vh;
+}
+
+.side {
+  background: var(--s1);
+  border-right: 1px solid var(--line);
+  padding: 1.25rem 1rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  font-weight: 800;
+  font-size: 1.2rem;
+  padding: .4rem .5rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 1rem;
+  letter-spacing: -0.02em;
+}
+
+.mark {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--ac-dim);
+  color: var(--ac);
+  border: 1px solid rgba(47, 217, 192, 0.35);
+}
+
+#nav {
+  display: grid;
+  gap: .35rem;
+}
+
+.navbtn {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  padding: .65rem .85rem;
+  border-radius: 8px;
+  color: var(--mu);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  transition: background .15s, color .15s;
+}
+.navbtn:hover {
+  background: var(--s2);
+  color: var(--tx);
+}
+.navbtn[aria-current="page"] {
+  background: var(--ac-dim);
+  color: var(--ac);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--ac);
+}
+.navbtn:focus-visible {
+  outline: 3px solid var(--ac);
+}
+
+.side-foot {
+  font-size: .78rem;
+  color: var(--mu);
+  padding: .75rem .5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+#main {
+  padding: 2rem 2.5rem;
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+  outline: none;
+}
+
+/* Cabeceras y botones */
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.actions {
+  display: flex;
+  gap: .65rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.btn {
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--tx);
+  background: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .55rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  transition: border-color .15s, background .15s, transform .1s;
+}
+.btn:hover {
+  background: var(--s3);
+  border-color: var(--ac);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn.primary {
+  background: var(--ac);
+  color: #04201c;
+  border-color: var(--ac);
+  font-weight: 700;
+}
+.btn.primary:hover {
+  filter: brightness(1.08);
+}
+.btn.danger {
+  color: var(--bad);
+  border-color: rgba(248, 81, 73, 0.35);
+}
+.btn.danger:hover {
+  background: var(--bad-dim);
+  border-color: var(--bad);
+}
+.btn.sm {
+  padding: .3rem .65rem;
+  font-size: .82rem;
+}
+
+.link {
+  all: unset;
+  cursor: pointer;
+  color: var(--ac);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link:hover { filter: brightness(1.15); }
+.link:focus-visible { outline: 3px solid var(--ac); border-radius: 4px; }
+
+/* Pestañas */
+.tabs {
+  display: flex;
+  gap: .35rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 1.5rem;
+  overflow-x: auto;
+}
+.tab {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  background: none;
+  color: var(--mu);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: .7rem 1.1rem;
+  white-space: nowrap;
+  transition: color .15s, background .15s;
+  border-radius: 8px 8px 0 0;
+}
+.tab:hover {
+  color: var(--tx);
+  background: rgba(255, 255, 255, 0.03);
+}
+.tab[aria-current="page"] {
+  color: var(--ac);
+  border-bottom-color: var(--ac);
+  background: var(--ac-dim);
+}
+
+/* Formularios */
+.field {
+  display: grid;
+  gap: .35rem;
+  color: var(--mu);
+  font-size: .88rem;
+  font-weight: 500;
+  margin-bottom: .75rem;
+}
+input, select, textarea {
+  font: inherit;
+  color: var(--tx);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .55rem .75rem;
+  transition: border-color .15s;
+}
+input:hover, select:hover, textarea:hover {
+  border-color: #484f58;
+}
+input[type="color"] {
+  padding: 2px;
+  height: 2.4rem;
+  width: 4.2rem;
+  cursor: pointer;
+}
+input[type="checkbox"], input[type="radio"] {
+  accent-color: var(--ac);
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow);
+}
+
+.note {
+  border-left: 4px solid var(--warn);
+  background: var(--warn-dim);
+  color: var(--tx);
+  padding: .75rem 1rem;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 1rem;
+  font-size: .92rem;
+}
+.note:empty { display: none; }
+
+.error {
+  color: var(--bad);
+  font-weight: 600;
+  min-height: 1.3em;
+  margin: .25rem 0;
+}
+.muted { color: var(--mu); }
+
+.cfg {
+  margin-top: 1.5rem;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: .9rem 1.1rem;
+}
+.cfg summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--tx);
+}
+
+/* Categorías y Checklist */
+.cat {
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--ac);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  margin: 1.25rem 0;
+  box-shadow: var(--shadow);
+}
+.cat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-bottom: .75rem;
+}
+
+.item {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: .85rem 0;
+  padding: .9rem 1rem;
+  transition: border-color .15s;
+}
+.item.st-yes { border-left: 4px solid var(--ok); }
+.item.st-no { border-left: 4px solid var(--bad); }
+.item.st-na { border-left: 4px solid var(--mu); opacity: .88; }
+
+.item legend {
+  padding: 0 .4rem;
+  font-weight: 600;
+  color: var(--tx);
+  font-size: .96rem;
+}
+
+.radios {
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: .4rem 0 .85rem;
+}
+.radio {
+  display: inline-flex;
+  gap: .45rem;
+  align-items: center;
+  cursor: pointer;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  padding: .35rem .75rem;
+  border-radius: 99px;
+  font-size: .88rem;
+  user-select: none;
+}
+.radio:hover { border-color: var(--ac); }
+
+/* Listas y comprobaciones */
+.plain { list-style: none; padding: 0; margin: 0; }
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: .75rem .5rem;
+  border-bottom: 1px solid var(--line);
+}
+.row:last-child { border-bottom: 0; }
+
+.check {
+  padding: .8rem 1rem;
+  margin: .55rem 0;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  border-radius: 0 8px 8px 0;
+}
+.check.ok { border-left-color: var(--ok); background: var(--ok-dim); }
+.check.warning { border-left-color: var(--warn); background: var(--warn-dim); }
+.check.problem { border-left-color: var(--bad); background: var(--bad-dim); }
+.check.manual { border-left-color: var(--ac); background: var(--ac-dim); }
+
+.code {
+  padding-left: 1.2rem;
+  margin: .4rem 0 0;
+  font-size: .84rem;
+  overflow-wrap: anywhere;
+}
+.code code {
+  background: rgba(0, 0, 0, 0.35);
+  padding: .1rem .35rem;
+  border-radius: 4px;
+}
+
+/* Dashboard y Barras de progreso */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.stat {
+  background: var(--s1);
+  border: 1px solid var(--line);
+  padding: 1.15rem 1.4rem;
+  border-radius: var(--radius);
+  color: var(--mu);
+  box-shadow: var(--shadow);
+}
+.big {
+  display: block;
+  font-size: 2.3rem;
+  font-weight: 800;
+  color: var(--ac);
+  line-height: 1.1;
+  margin-bottom: .2rem;
+}
+
+.barrow {
+  display: grid;
+  grid-template-columns: 115px 1fr 48px;
+  gap: .85rem;
+  align-items: center;
+  margin: .6rem 0;
+}
+.track {
+  width: 100%;
+  height: 12px;
+  background: var(--s2);
+  border-radius: 99px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--ac);
+  transition: width .3s ease;
+}
+.fill.verde { background: var(--ok); }
+.fill.amarillo { background: var(--warn); }
+.fill.rojo { background: var(--bad); }
+
+/* Resultados Hero */
+.hero {
+  display: flex;
+  gap: 1.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow);
+}
+.ring {
+  width: 136px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--ring-color, var(--ac)) calc(var(--p) * 1%), var(--s2) 0);
+  flex-shrink: 0;
+}
+.ring span {
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--s1);
+  display: grid;
+  place-items: center;
+  font-size: 2.1rem;
+  font-weight: 800;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .2rem .7rem;
+  border-radius: 99px;
+  font-weight: 700;
+  font-size: .8rem;
+  border: 1px solid currentColor;
+  letter-spacing: .02em;
+}
+.badge.verde { color: var(--ok); background: var(--ok-dim); }
+.badge.amarillo { color: var(--warn); background: var(--warn-dim); }
+.badge.rojo { color: var(--bad); background: var(--bad-dim); }
+.badge.incompleto { color: var(--mu); background: rgba(139, 148, 158, 0.12); }
+
+.live {
+  background: var(--s1);
+  border: 1px solid var(--line);
+  padding: .4rem .8rem;
+  border-radius: 99px;
+  color: var(--ac);
+  font-weight: 700;
+  font-size: .88rem;
+}
+
+.empty {
+  padding: 2.5rem 1.5rem;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+  color: var(--mu);
+  background: rgba(22, 27, 34, 0.5);
+}
+.empty:empty { display: none; }
+
+/* Tabla de historial */
+.scroll {
+  overflow-x: auto;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th, td {
+  text-align: left;
+  padding: .85rem 1rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+th {
+  color: var(--mu);
+  font-size: .85rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  background: rgba(0, 0, 0, 0.2);
+}
+tbody tr:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+tbody tr:last-child th,
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+#toast {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  background: var(--s2);
+  color: var(--tx);
+  border: 1px solid var(--ac);
+  box-shadow: var(--shadow);
+  padding: .8rem 1.15rem;
+  border-radius: 8px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  z-index: 100;
+}
+#toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 800px) {
+  .app { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  .side-foot { display: none; }
+  #nav { grid-auto-flow: column; overflow-x: auto; }
+  #main { padding: 1.25rem; }
+  .navbtn { white-space: nowrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<div class="app">
+  <aside class="side">
+    <div>
+      <div class="logo"><span class="mark" aria-hidden="true">◐</span> PlayAble Audit</div>
+      <nav aria-label="Principal" id="nav"></nav>
+    </div>
+    <div class="side-foot">Auditoría local de accesibilidad · Sin dependencias externas</div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+window.PA = window.PA || {};
+
+/* =========================================================
+   1. CONFIGURACIÓN Y CHECKLIST (config.js)
+   ========================================================= */
+(function (PA) {
+  'use strict';
+
+  PA.CONFIG = {
+    weights: { visual: 0.30, auditiva: 0.25, motora: 0.25, cognitiva: 0.20 },
+    labels: { visual: 'Visual', auditiva: 'Auditiva', motora: 'Motora', cognitiva: 'Cognitiva' },
+    mix: { auto: 0.40, manual: 0.60 },
+    thresholds: { green: 75, yellow: 50 }
+  };
+
+  PA.CHECKLIST = {
+    visual: [
+      ['v1', 'Tamaño de texto e interfaz escalable', 'Añadir un control deslizante para escalar textos y elementos del HUD al menos al 150%.'],
+      ['v2', 'Modos para daltonismo o no depender solo del color', 'Acompañar estados e indicadores clave con iconos, formas o patrones además del color.'],
+      ['v3', 'Contraste adecuado en textos, menús y HUD', 'Garantizar un ratio mínimo de 4.5:1 en texto normal y fondos semitransparentes configurables.'],
+      ['v4', 'Opción para reducir desenfoque de movimiento y sacudidas de cámara', 'Permitir desactivar camera shake, motion blur y destellos de pantalla completa.'],
+      ['v5', 'Lectura por voz de menús o compatibilidad con lector de pantalla', 'Implementar síntesis de voz (TTS) para menús, inventario y opciones de configuración.']
+    ],
+    auditiva: [
+      ['a1', 'Subtítulos claros, sincronizados y personalizables', 'Ofrecer subtítulos activables desde el inicio con ajuste de tamaño, opacidad de fondo y fuente.'],
+      ['a2', 'Identificación del hablante y descripción de sonidos clave (CC)', 'Incluir el nombre del personaje que habla y etiquetas para efectos sonoros relevantes.'],
+      ['a3', 'Controles de volumen independientes (voces, efectos, música)', 'Separar el mezclador de audio en canales independientes (Master, Diálogos, SFX, Música, UI).'],
+      ['a4', 'Indicadores visuales para alertas y amenazas sonoras direccionales', 'Mostrar radares o indicadores direccionales en pantalla para pasos, disparos o alertas fuera de cámara.'],
+      ['a5', 'Progresión posible sin depender exclusivamente del audio', 'Asegurar que todos los puzles y eventos tengan equivalentes visuales o hápticos claros.']
+    ],
+    motora: [
+      ['m1', 'Reasignación completa de controles (teclado, ratón y mando)', 'Permitir reconfigurar todos los botones y teclas sin conflictos obligatorios.'],
+      ['m2', 'Alternativa entre mantener pulsado y pulsar una vez (Toggle / Hold)', 'Añadir opciones para alternar acciones continuas (apuntar, correr, agacharse) con una sola pulsación.'],
+      ['m3', 'Opciones para simplificar o desactivar eventos de pulsación rápida (QTE)', 'Permitir completar los QTE manteniendo pulsado un botón o de forma automática.'],
+      ['m4', 'Ajuste de sensibilidad, zonas muertas y asistencia de apuntado', 'Incluir controles detallados de sensibilidad por eje, deadzones y nivel de auto-aim.'],
+      ['m5', 'Navegación completa de menús mediante teclado o mando sin bloqueo', 'Garantizar que todos los menús sean accesibles sin exigir cursor libre ni gestos complejos.']
+    ],
+    cognitiva: [
+      ['c1', 'Tutoriales consultables en cualquier momento y ayudas contextuales', 'Guardar todos los tutoriales en un glosario o códice accesible desde el menú de pausa.'],
+      ['c2', 'Recordatorios de objetivos claros y marcadores de ruta opcionales', 'Mostrar el objetivo activo en el HUD o mapa con guía visual activable a demanda.'],
+      ['c3', 'Niveles de dificultad ajustables o modo asistencia durante la partida', 'Permitir modificar la dificultad, velocidad del juego o daño recibido sin reiniciar la partida.'],
+      ['c4', 'Pausa real en cualquier momento (incluyendo cinemáticas y diálogos)', 'Permitir pausar la acción y avanzar los cuadros de diálogo manualmente al ritmo del jugador.'],
+      ['c5', 'Interfaz limpia con opción para ocultar elementos secundarios del HUD', 'Facilitar ajustes para simplificar el HUD y evitar sobrecarga de estímulos simultáneos.']
+    ]
+  };
+})(window.PA);
+
+/* =========================================================
+   2. LÓGICA PURA DE SCORING (scoring.js)
+   ========================================================= */
+(function (PA) {
+  'use strict';
+  const { CHECKLIST, CONFIG } = PA;
+  const pct = (n, d) => (d ? (n / d) * 100 : null);
+
+  function manualScore(items, answers) {
+    const c = { yes: 0, no: 0, pending: 0, na: 0 };
+    items.forEach(([id]) => {
+      const s = (answers[id] || {}).status;
+      if (s === 'yes') c.yes++;
+      else if (s === 'no') c.no++;
+      else if (s === 'na') c.na++;
+      else c.pending++;
+    });
+    const answered = c.yes + c.no;
+    return { ...c, score: answered ? pct(c.yes, answered + c.pending) : null };
+  }
+
+  function autoScore(checks) {
+    const scored = checks.filter((k) => k.kind !== 'manual' && typeof k.passed === 'boolean');
+    const passed = scored.filter((k) => k.passed).length;
+    return { passed, total: scored.length, score: pct(passed, scored.length) };
+  }
+
+  function categoryScore(cat, answers, checks, cfg = CONFIG) {
+    const manual = manualScore(CHECKLIST[cat], answers);
+    const auto = autoScore(checks.filter((k) => k.category === cat));
+    const parts = [];
+    if (manual.score !== null) parts.push([manual.score, cfg.mix.manual]);
+    if (auto.score !== null) parts.push([auto.score, cfg.mix.auto]);
+    const w = parts.reduce((s, p) => s + p[1], 0);
+    const score = w ? Math.round(parts.reduce((s, p) => s + p[0] * p[1], 0) / w) : null;
+    return { score, manual, auto, complete: score !== null && manual.pending === 0 };
+  }
+
+  function globalScore(cats, cfg = CONFIG) {
+    const keys = Object.keys(cfg.weights);
+    const avail = keys.filter((k) => cats[k].score !== null);
+    const w = avail.reduce((s, k) => s + cfg.weights[k], 0);
+    const sum = avail.reduce((s, k) => s + cats[k].score * cfg.weights[k], 0);
+    return {
+      score: w ? Math.min(100, Math.max(0, Math.round(sum / w))) : null,
+      complete: keys.every((k) => cats[k].complete)
+    };
+  }
+
+  function classify(score, cfg = CONFIG) {
+    if (score === null) return { level: 'INCOMPLETO', icon: '…', text: 'Datos insuficientes para puntuar.' };
+    if (score >= cfg.thresholds.green) return { level: 'VERDE', icon: '✔', text: 'Buen nivel de accesibilidad.' };
+    if (score >= cfg.thresholds.yellow) return { level: 'AMARILLO', icon: '▲', text: 'Accesibilidad parcial: hay barreras relevantes.' };
+    return { level: 'ROJO', icon: '✖', text: 'Accesibilidad insuficiente: hay barreras graves.' };
+  }
+
+  function evaluate(answers, checks, cfg = CONFIG) {
+    const categories = {};
+    Object.keys(cfg.weights).forEach((c) => (categories[c] = categoryScore(c, answers, checks, cfg)));
+    const global = globalScore(categories, cfg);
+    return { categories, global, classification: classify(global.score, cfg) };
+  }
+
+  function buildReport(ev) {
+    const cfg = ev.cfg || CONFIG;
+    const checks = (ev.auto && ev.auto.checks) || [];
+    const res = evaluate(ev.answers || {}, checks, cfg);
+    const issues = [], recs = [], evidence = [];
+    Object.keys(cfg.weights).forEach((cat) =>
+      CHECKLIST[cat].forEach(([id, label, rec]) => {
+        const a = (ev.answers || {})[id] || {};
+        if (a.status === 'no') {
+          issues.push({ cat, level: 'problem', text: `No cumple: ${label}${a.note ? ' — ' + a.note : ''}` });
+          recs.push({ cat, text: rec });
+        }
+        if (a.evidence) evidence.push({ cat, text: `${label}: ${a.evidence}` });
+      })
+    );
+    checks.forEach((k) => {
+      if (k.kind === 'manual') issues.push({ cat: k.category, level: 'manual', text: k.msg });
+      else if (!k.passed) {
+        issues.push({ cat: k.category, level: k.kind, text: k.msg });
+        if (k.rec) recs.push({ cat: k.category, text: k.rec });
+      } else evidence.push({ cat: k.category, text: `Comprobación correcta: ${k.msg}` });
+    });
+    return { ...res, issues, recs, evidence };
+  }
+
+  Object.assign(PA, { manualScore, autoScore, categoryScore, globalScore, classify, evaluate, buildReport });
+})(window.PA);
+
+/* =========================================================
+   3. ANÁLISIS AUTOMÁTICO HTML Y CONTRASTE (analysis.js)
+   ========================================================= */
+(function (PA) {
+  'use strict';
+
+  function hexToRgb(hex) {
+    const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '');
+    return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null;
+  }
+
+  function luminance([r, g, b]) {
+    const a = [r, g, b].map((v) => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+  }
+
+  function contrastCheck(fgHex, bgHex, isLarge) {
+    const fg = hexToRgb(fgHex), bg = hexToRgb(bgHex);
+    if (!fg || !bg) return null;
+    const l1 = luminance(fg), l2 = luminance(bg);
+    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    const min = isLarge ? 3.0 : 4.5;
+    const passed = ratio >= min;
+    const rStr = ratio.toFixed(2) + ':1';
+    return {
+      id: 'contrast',
+      category: 'visual',
+      kind: passed ? 'ok' : 'problem',
+      passed,
+      msg: `Contraste ${fgHex.toUpperCase()} sobre ${bgHex.toUpperCase()}: ${rStr} (mínimo ${min}:1 para texto ${isLarge ? 'grande' : 'normal'}).`,
+      rec: passed ? '' : `Incrementar el contraste entre el texto (${fgHex}) y el fondo (${bgHex}) hasta superar ${min}:1.`,
+      items: []
+    };
+  }
+
+  const snippet = (el) => {
+    const clone = el.cloneNode(false);
+    return clone.outerHTML.slice(0, 120);
+  };
+
+  function hasAccessibleName(el, doc) {
+    if (el.getAttribute('aria-label') && el.getAttribute('aria-label').trim()) return true;
+    const lby = el.getAttribute('aria-labelledby');
+    if (lby && lby.split(/\s+/).some((id) => { const t = doc.getElementById(id); return t && t.textContent.trim(); })) return true;
+    if (el.tagName === 'BUTTON' && el.textContent.trim()) return true;
+    if (el.tagName === 'INPUT' && ['button', 'submit', 'reset'].includes((el.getAttribute('type') || '').toLowerCase()) && el.getAttribute('value')) return true;
+    if (el.id) {
+      const lbl = doc.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+      if (lbl && lbl.textContent.trim()) return true;
+    }
+    const parentLabel = el.closest('label');
+    if (parentLabel && parentLabel.textContent.trim()) return true;
+    return false;
+  }
+
+  function analyzeHtml(html) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html || '', 'text/html');
+    const checks = [];
+
+    // 1. Imágenes sin atributo alt (Visual)
+    const imgs = Array.from(doc.querySelectorAll('img'));
+    const badImgs = imgs.filter((img) => !img.hasAttribute('alt'));
+    checks.push({
+      id: 'img-alt',
+      category: 'visual',
+      kind: badImgs.length ? 'problem' : 'ok',
+      passed: badImgs.length === 0,
+      msg: badImgs.length
+        ? `${badImgs.length} imagen(es) sin atributo alt descriptivo o decorativo.`
+        : `Atributo alt presente en las imágenes analizadas (${imgs.length}).`,
+      rec: 'Añadir atributo alt descriptivo a los iconos informativos o alt="" si son puramente decorativos.',
+      items: badImgs.map(snippet)
+    });
+
+    // 2. Controles sin nombre accesible (Cognitiva)
+    const controls = Array.from(doc.querySelectorAll('input:not([type="hidden"]), select, textarea, button'));
+    const unlabeled = controls.filter((c) => !hasAccessibleName(c, doc));
+    checks.push({
+      id: 'ctrl-label',
+      category: 'cognitiva',
+      kind: unlabeled.length ? 'problem' : 'ok',
+      passed: unlabeled.length === 0,
+      msg: unlabeled.length
+        ? `${unlabeled.length} control(es) interactivo(s) sin etiqueta accesible (label, aria-label o texto).`
+        : `Todos los controles nativos (${controls.length}) tienen nombre accesible.`,
+      rec: 'Vincular cada control de opciones con un <label>, aria-label o aria-labelledby descriptivo.',
+      items: unlabeled.map(snippet)
+    });
+
+    // 3. Uso problemático de tabindex (Motora)
+    const tabEls = Array.from(doc.querySelectorAll('[tabindex]'));
+    const badTabs = tabEls.filter((el) => {
+      const v = parseInt(el.getAttribute('tabindex'), 10);
+      return !Number.isNaN(v) && (v > 0 || (v < 0 && ['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)));
+    });
+    checks.push({
+      id: 'tabindex',
+      category: 'motora',
+      kind: badTabs.length ? 'warning' : 'ok',
+      passed: badTabs.length === 0,
+      msg: badTabs.length
+        ? `${badTabs.length} elemento(s) con tabindex positivo o que retiran controles nativos del foco por teclado.`
+        : 'Sin alteraciones forzadas de tabindex en controles interactivos.',
+      rec: 'Evitar valores tabindex > 0 y no aplicar tabindex="-1" a controles que deban operarse con mando o teclado.',
+      items: badTabs.map(snippet)
+    });
+
+    // 4. Elementos clicables no nativos (Motora)
+    const fakeClicks = Array.from(doc.querySelectorAll('div[onclick], span[onclick], li[onclick], p[onclick]')).filter(
+      (el) => !el.hasAttribute('role') || !el.hasAttribute('tabindex')
+    );
+    checks.push({
+      id: 'non-native',
+      category: 'motora',
+      kind: fakeClicks.length ? 'problem' : 'ok',
+      passed: fakeClicks.length === 0,
+      msg: fakeClicks.length
+        ? `${fakeClicks.length} contenedor(es) no nativo(s) con onclick sin soporte de rol ni foco de teclado.`
+        : 'No se detectaron contenedores clicables inaccesibles por teclado.',
+      rec: 'Sustituir <div> o <span> con onclick por elementos <button> nativos para garantizar soporte de teclado y mando.',
+      items: fakeClicks.map(snippet)
+    });
+
+    // 5. Indicador de foco outline eliminado (Visual)
+    const inlineNoOutline = Array.from(doc.querySelectorAll('[style]')).filter((el) =>
+      /outline\s*:\s*(none|0)\b/i.test(el.getAttribute('style') || '')
+    );
+    const styleTags = Array.from(doc.querySelectorAll('style')).filter((s) =>
+      /outline\s*:\s*(none|0)\b/i.test(s.textContent || '')
+    );
+    const noOutlineCount = inlineNoOutline.length + styleTags.length;
+    checks.push({
+      id: 'focus-outline',
+      category: 'visual',
+      kind: noOutlineCount ? 'problem' : 'ok',
+      passed: noOutlineCount === 0,
+      msg: noOutlineCount
+        ? 'Se detectó eliminación del indicador visual de foco (outline: none / 0).'
+        : 'No se detectan reglas explícitas que oculten el indicador de foco.',
+      rec: 'Mantener siempre un indicador :focus-visible de alto contraste al navegar por los menús con teclado o mando.',
+      items: [...inlineNoOutline.map(snippet), ...styleTags.map(() => '<style> con outline: none/0')]
+    });
+
+    // 6. Verificación manual obligatoria de orden de foco (Motora)
+    checks.push({
+      id: 'focus-order',
+      category: 'motora',
+      kind: 'manual',
+      passed: null,
+      msg: 'Orden de foco lógico y ausencia de trampas de teclado/mando en menús.',
+      rec: '',
+      items: []
+    });
+
+    return {
+      checks,
+      limited: imgs.length === 0 && controls.length === 0 && fakeClicks.length === 0
+    };
+  }
+
+  PA.DEMO_HTML = [
+    '<!-- Pantalla de Opciones de Demostración (PlayAble Audit) -->',
+    '<style>.btn-menu:focus { outline: none; }</style>',
+    '<div class="settings-panel">',
+    '  <img src="icons/speaker.png">',
+    '  <div class="row">',
+    '    <span>Volumen Maestro</span>',
+    '    <input type="range" min="0" max="100" value="80">',
+    '  </div>',
+    '  <div class="row">',
+    '    <label for="sub-toggle">Subtítulos</label>',
+    '    <input id="sub-toggle" type="checkbox" tabindex="3" checked>',
+    '  </div>',
+    '  <div class="btn-menu" onclick="applySettings()">Guardar cambios</div>',
+    '</div>'
+  ].join('\n');
+
+  Object.assign(PA, { contrastCheck, analyzeHtml });
+})(window.PA);
+
+/* =========================================================
+   4. ALMACENAMIENTO LOCAL (store.js)
+   ========================================================= */
+(function (PA) {
+  'use strict';
+  const KEY = 'playable_audit_evaluations_v1';
+
+  function loadAll() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((e) => e && typeof e === 'object' && e.id && e.game && typeof e.game.name === 'string');
+    } catch {
+      return [];
+    }
+  }
+
+  function saveAll(list) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(list));
+    } catch {
+      /* Ignorar errores de cuota en entornos restringidos */
+    }
+  }
+
+  function upsert(ev) {
+    const list = loadAll();
+    const idx = list.findIndex((x) => x.id === ev.id);
+    const copy = structuredClone(ev);
+    if (idx >= 0) list[idx] = copy;
+    else list.unshift(copy);
+    saveAll(list);
+    return copy;
+  }
+
+  function remove(id) {
+    const list = loadAll().filter((x) => x.id !== id);
+    saveAll(list);
+  }
+
+  PA.store = { loadAll, upsert, remove };
+})(window.PA);
+
+/* =========================================================
+   5. EXPORTACIÓN E IMPORTACIÓN JSON (export.js)
+   ========================================================= */
+(function (PA) {
+  'use strict';
+
+  function exportEvaluation(ev) {
+    const report = PA.buildReport(ev);
+    const payload = {
+      schema: 'PlayAbleAudit/v1',
+      exportedAt: new Date().toISOString(),
+      evaluation: ev,
+      report
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const slug = (ev.game.name || 'evaluacion').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    a.href = url;
+    a.download = `playable-audit-${slug || 'juego'}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  PA.exportEvaluation = exportEvaluation;
+})(window.PA);
+
+/* =========================================================
+   6. INTERFAZ Y EVENTOS (main.js mejorado)
+   ========================================================= */
+(function () {
+  'use strict';
+  const { CONFIG, CHECKLIST, buildReport, analyzeHtml, contrastCheck, DEMO_HTML, store, exportEvaluation } = window.PA;
+  const CAT = Object.keys(CONFIG.weights);
+  const PLATFORMS = ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch', 'Móvil', 'Otra'];
+  const STATUS = [['yes', 'Cumple'], ['no', 'No cumple'], ['na', 'No aplica']];
+  const NAV = [['dashboard', '◧', 'Dashboard'], ['new', '✚', 'Nueva evaluación'], ['history', '☰', 'Historial'], ['about', 'ⓘ', 'Acerca de']];
+  const TABS = [['game', '1. Juego'], ['auto', '2. Análisis automático'], ['check', '3. Checklist manual'], ['res', '4. Resultados']];
+  let view = 'dashboard', tab = 'game', ev = null;
+
+  const $ = (s) => document.querySelector(s);
+  function h(tag, props = {}, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, '');
+      else if (v !== false && v != null) el.setAttribute(k, v);
+    }
+    kids.flat().forEach((c) => c != null && c !== false && el.append(c.nodeType ? c : document.createTextNode(String(c))));
+    return el;
+  }
+
+  const uid = () => (typeof crypto !== 'undefined' && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : 'ev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+
+  const fmt = (iso) => new Date(iso).toLocaleString('es');
+  const sc = (s) => (s === null ? '—' : String(s));
+  const pc = (x) => (x === null ? 'sin datos' : Math.round(x) + '%');
+  const badge = (c) => h('span', { class: 'badge ' + c.level.toLowerCase() }, `${c.icon} ${c.level}`);
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast.id);
+    toast.id = setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  const newEval = () => ({
+    id: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: null,
+    game: { name: '', platform: 'PC', version: '', evaluator: '', notes: '' },
+    answers: {},
+    auto: { source: 'none', rawHtml: '', checks: [] },
+    cfg: structuredClone(CONFIG)
+  });
+
+  /* ---------- Navegación ---------- */
+  function go(v) {
+    if (v === 'new') { ev = newEval(); tab = 'game'; v = 'eval'; }
+    view = v;
+    render();
+    $('#main').focus();
+  }
+
+  function render() {
+    $('#nav').replaceChildren(...NAV.map(([k, ic, l]) => h('button', {
+      type: 'button',
+      class: 'navbtn',
+      'aria-current': (view === k || (view === 'eval' && k === 'new')) ? 'page' : false,
+      onclick: () => go(k)
+    }, h('span', { 'aria-hidden': 'true' }, ic), ' ' + l)));
+    $('#main').replaceChildren(...{ dashboard, eval: evalView, history: historyView, about }[view]());
+  }
+
+  const openEval = (e, t) => {
+    const base = newEval();
+    const copy = structuredClone(e);
+    ev = {
+      ...base,
+      ...copy,
+      game: { ...base.game, ...(copy.game || {}) },
+      auto: { ...base.auto, ...(copy.auto || {}) },
+      cfg: copy.cfg || structuredClone(CONFIG)
+    };
+    tab = t;
+    view = 'eval';
+    render();
+    $('#main').focus();
+  };
+
+  /* ---------- Barra de progreso accesible ---------- */
+  function bar(label, v) {
+    const cls = PA.classify(v).level.toLowerCase();
+    return h('div', { class: 'barrow' },
+      h('span', {}, label),
+      h('div', {
+        class: 'track',
+        role: 'progressbar',
+        'aria-valuemin': 0,
+        'aria-valuemax': 100,
+        'aria-valuenow': v || 0,
+        'aria-label': `${label}: ${sc(v)} de 100`
+      }, h('div', { class: `fill ${cls}`, style: `width:${v || 0}%` })),
+      h('strong', { style: 'text-align:right' }, sc(v))
+    );
+  }
+
+  /* ---------- Dashboard ---------- */
+  function dashboard() {
+    const reps = store.loadAll().map((e) => ({ e, r: buildReport(e) }));
+    const scored = reps.filter((x) => x.r.global.score !== null);
+    const avg = scored.length ? Math.round(scored.reduce((s, x) => s + x.r.global.score, 0) / scored.length) : null;
+    const head = h('header', { class: 'top' },
+      h('div', {},
+        h('h1', {}, 'Panel de PlayAble Audit'),
+        h('p', { class: 'muted' }, 'Audita la accesibilidad de un videojuego en cuatro categorías clave.')
+      ),
+      h('button', { type: 'button', class: 'btn primary', onclick: () => go('new') }, '✚ Nueva evaluación')
+    );
+
+    if (!reps.length) {
+      return [
+        head,
+        h('section', { class: 'empty' },
+          h('h2', {}, 'Todavía no hay evaluaciones registradas'),
+          h('p', {}, 'Crea tu primera auditoría para visualizar el promedio global, el desglose por categoría y las evaluaciones recientes.'),
+          h('button', { type: 'button', class: 'btn primary', onclick: () => go('new') }, 'Crear primera evaluación')
+        )
+      ];
+    }
+
+    const catAvg = CAT.map((c) => {
+      const v = scored.map((x) => x.r.categories[c].score).filter((s) => s !== null);
+      return [c, v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null];
+    });
+
+    return [
+      head,
+      h('div', { class: 'stats' },
+        h('div', { class: 'stat' }, h('span', { class: 'big' }, reps.length), 'Evaluaciones guardadas'),
+        h('div', { class: 'stat' }, h('span', { class: 'big' }, sc(avg)), 'Promedio general')
+      ),
+      h('section', { class: 'card' },
+        h('h2', { style: 'margin-top:0' }, 'Resumen promedio por categoría'),
+        ...catAvg.map(([c, v]) => bar(CONFIG.labels[c], v))
+      ),
+      h('section', { class: 'card' },
+        h('h2', { style: 'margin-top:0' }, 'Últimas evaluaciones'),
+        h('ul', { class: 'plain' }, reps.slice(0, 5).map(({ e, r }) =>
+          h('li', { class: 'row' },
+            h('div', {},
+              h('button', { type: 'button', class: 'link', onclick: () => openEval(e, 'res') }, e.game.name),
+              h('span', { class: 'muted', style: 'margin-left:.6rem' }, `${e.game.platform} · ${fmt(e.createdAt)}`)
+            ),
+            h('div', { class: 'actions' },
+              h('strong', {}, `Score: ${sc(r.global.score)}`),
+              badge(r.classification)
+            )
+          )
+        ))
+      )
+    ];
+  }
+
+  /* ---------- Evaluación ---------- */
+  function saveEval() {
+    if (!ev.game.name.trim()) {
+      toast('Ingresa el nombre del juego para guardar.');
+      setTab('game');
+      const i = $('#f-name');
+      if (i) i.focus();
+      return false;
+    }
+    if (!ev.id) ev.id = uid();
+    ev.updatedAt = new Date().toISOString();
+    store.upsert(ev);
+    const titleEl = $('#eval-title');
+    if (titleEl) titleEl.textContent = ev.game.name.trim();
+    return true;
+  }
+
+  function updateLive() {
+    const r = buildReport(ev), el = $('#live');
+    if (el) {
+      el.textContent = r.global.score === null
+        ? 'Score: incompleto'
+        : `Score ${r.global.score} ${r.classification.icon} ${r.classification.level}${r.global.complete ? '' : ' (provisional)'}`;
+    }
+  }
+
+  function evalView() {
+    const live = h('span', { id: 'live', class: 'live' });
+    return [
+      h('header', { class: 'top' },
+        h('h1', { id: 'eval-title' }, ev.game.name.trim() || 'Nueva evaluación'),
+        h('div', { class: 'actions' },
+          live,
+          h('button', { type: 'button', class: 'btn', onclick: () => saveEval() && toast('Evaluación guardada correctamente.') }, 'Guardar'),
+          h('button', { type: 'button', class: 'btn', onclick: () => saveEval() && exportEvaluation(ev) }, 'Exportar JSON')
+        )
+      ),
+      h('div', { class: 'tabs', role: 'group', 'aria-label': 'Secciones de la auditoría' }, TABS.map(([k, l]) =>
+        h('button', {
+          type: 'button',
+          class: 'tab',
+          'data-tab': k,
+          'aria-current': k === tab ? 'page' : false,
+          onclick: () => setTab(k)
+        }, l)
+      )),
+      h('div', { id: 'panel' }, panels[tab]())
+    ].map((n) => { queueMicrotask(updateLive); return n; });
+  }
+
+  function setTab(k) {
+    tab = k;
+    const titleEl = $('#eval-title');
+    if (titleEl) titleEl.textContent = ev.game.name.trim() || 'Nueva evaluación';
+    document.querySelectorAll('.tab').forEach((b) => (b.dataset.tab === k ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+    $('#panel').replaceChildren(panels[k]());
+    updateLive();
+  }
+
+  const field = (label, input) => h('label', { class: 'field' }, label, input);
+
+  function gamePanel() {
+    const g = ev.game, err = h('p', { class: 'error', id: 'name-err', role: 'alert' });
+    const bind = (k, extra = {}) => ({
+      value: g[k],
+      maxlength: 120,
+      oninput: (e) => {
+        g[k] = e.target.value;
+        if (k === 'name') {
+          const titleEl = $('#eval-title');
+          if (titleEl) titleEl.textContent = g.name.trim() || 'Nueva evaluación';
+        }
+      },
+      ...extra
+    });
+    const name = h('input', bind('name', { id: 'f-name', type: 'text', required: true, placeholder: 'Ej. Hollow Knight, Celeste...', 'aria-describedby': 'name-err' }));
+    return h('section', { class: 'card' },
+      h('p', { class: 'note' }, 'PlayAble Audit no infiere datos automáticamente por título: todas las características deben verificarse sobre el propio videojuego.'),
+      h('div', { class: 'grid' },
+        field('Nombre del juego (obligatorio)', name),
+        field('Plataforma', h('select', { onchange: (e) => { g.platform = e.target.value; } },
+          PLATFORMS.map((p) => h('option', { value: p, selected: g.platform === p }, p))
+        )),
+        field('Versión / Parche (opcional)', h('input', bind('version', { type: 'text', placeholder: 'Ej. v1.4.2' }))),
+        field('Evaluador/a (opcional)', h('input', bind('evaluator', { type: 'text', placeholder: 'Nombre o equipo QA' })))
+      ),
+      field('Notas generales del entorno de prueba', h('textarea', {
+        rows: 3,
+        maxlength: 2000,
+        placeholder: 'Periféricos utilizados, opciones de sistema operativo, observaciones generales...',
+        oninput: (e) => { g.notes = e.target.value; }
+      }, g.notes)),
+      h('p', { class: 'muted' }, `Fecha de creación: ${fmt(ev.createdAt)}`),
+      err,
+      h('button', {
+        type: 'button',
+        class: 'btn primary',
+        onclick: () => {
+          if (!g.name.trim()) { err.textContent = 'El nombre del juego es obligatorio.'; name.focus(); return; }
+          err.textContent = '';
+          if (saveEval()) { toast('Evaluación iniciada y guardada.'); setTab('auto'); }
+        }
+      }, 'Guardar y continuar al análisis →'),
+      cfgPanel()
+    );
+  }
+
+  function cfgPanel() {
+    const inp = {}, msg = h('p', { role: 'status', class: 'muted', style: 'margin-top:.5rem' });
+    const mk = (k, label, v) => (inp[k] = h('input', { type: 'number', min: 0, max: 100, value: Math.round(v * 100) })) && field(label + ' (%)', inp[k]);
+    const fields = [
+      ...CAT.map((c) => mk(c, CONFIG.labels[c], ev.cfg.weights[c])),
+      mk('auto', 'Peso Automático', ev.cfg.mix.auto),
+      mk('manual', 'Peso Manual', ev.cfg.mix.manual)
+    ];
+    const apply = () => {
+      const w = CAT.reduce((s, c) => s + Number(inp[c].value), 0), m = Number(inp.auto.value) + Number(inp.manual.value);
+      if (w !== 100 || m !== 100) {
+        msg.textContent = `Los pesos deben sumar 100% (Categorías actuales: ${w}%, Mezcla: ${m}%).`;
+        return;
+      }
+      CAT.forEach((c) => (ev.cfg.weights[c] = Number(inp[c].value) / 100));
+      ev.cfg.mix = { auto: Number(inp.auto.value) / 100, manual: Number(inp.manual.value) / 100 };
+      msg.textContent = '✔ Configuración de pesos aplicada a esta evaluación.';
+      updateLive();
+    };
+    return h('details', { class: 'cfg' },
+      h('summary', {}, '⚙ Configuración avanzada de ponderación (Scoring)'),
+      h('div', { class: 'grid', style: 'margin-top:.85rem' }, fields),
+      h('button', { type: 'button', class: 'btn', onclick: apply }, 'Aplicar pesos'),
+      msg
+    );
+  }
+
+  function autoPanel() {
+    const list = h('ul', { class: 'plain' }), banner = h('p', { class: 'note', role: 'status' });
+    const ta = h('textarea', {
+      rows: 6,
+      id: 'src',
+      maxlength: 100000,
+      placeholder: 'Pega aquí el fragmento HTML del menú o interfaz web del juego...',
+      'aria-describedby': 'src-help',
+      oninput: (e) => { ev.auto.rawHtml = e.target.value; }
+    }, ev.auto.rawHtml || '');
+
+    const draw = () => {
+      banner.textContent = ev.auto.source === 'demo' ? 'DATOS DE DEMOSTRACIÓN: este análisis utiliza código de ejemplo y no corresponde a un juego real.' : '';
+      list.replaceChildren(...(ev.auto.checks.length
+        ? ev.auto.checks.map((c, i) => checkRow(c, i, draw))
+        : [h('li', { class: 'empty' }, 'Sin comprobaciones automáticas activas: la puntuación usará únicamente la checklist manual.')]
+      ));
+      updateLive();
+    };
+
+    const run = (html, src) => {
+      const r = analyzeHtml(html);
+      ev.auto.source = src;
+      ev.auto.rawHtml = html;
+      ev.auto.checks = [...r.checks, ...ev.auto.checks.filter((c) => c.id === 'contrast')];
+      if (r.limited) toast('Análisis limitado: no se detectaron imágenes ni controles de formulario.');
+      draw();
+    };
+
+    const fg = h('input', { type: 'color', value: '#767676' });
+    const bg = h('input', { type: 'color', value: '#ffffff' });
+    const big = h('input', { type: 'checkbox' });
+    draw();
+
+    return h('div', {},
+      h('section', { class: 'card' },
+        h('h2', { style: 'margin-top:0' }, 'Inspector estático de HTML (Menús / UI)'),
+        h('p', { id: 'src-help', class: 'muted' }, 'Pega el código HTML de una pantalla de opciones o HUD basado en web. Se analiza con DOMParser sin ejecutar scripts.'),
+        field('Código HTML', ta),
+        h('div', { class: 'actions' },
+          h('button', { type: 'button', class: 'btn primary', onclick: () => ta.value.trim() ? run(ta.value, 'html') : toast('Pega código HTML para analizar.') }, 'Analizar HTML'),
+          h('button', { type: 'button', class: 'btn', onclick: () => { ta.value = DEMO_HTML; run(DEMO_HTML, 'demo'); } }, 'Cargar demostración'),
+          ev.auto.checks.length ? h('button', { type: 'button', class: 'btn danger', onclick: () => { ev.auto = { source: 'none', rawHtml: '', checks: [] }; ta.value = ''; draw(); } }, 'Limpiar análisis') : null
+        )
+      ),
+      h('section', { class: 'card' },
+        h('h2', { style: 'margin-top:0' }, 'Calculadora de contraste WCAG AA'),
+        h('p', { class: 'muted' }, 'Muestrea el color del texto y del fondo desde una captura del juego para verificar su legibilidad.'),
+        h('div', { class: 'actions' },
+          field('Color de texto', fg),
+          field('Color de fondo', bg),
+          h('label', { class: 'radio', style: 'margin-bottom:.75rem' }, big, 'Texto grande / HUD ≥ 18pt (umbral 3:1)'),
+          h('button', {
+            type: 'button',
+            class: 'btn',
+            style: 'margin-bottom:.75rem',
+            onclick: () => {
+              const c = contrastCheck(fg.value, bg.value, big.checked);
+              if (c) { ev.auto.checks.push(c); draw(); }
+            }
+          }, 'Añadir comprobación de contraste')
+        )
+      ),
+      h('section', { class: 'card' },
+        h('h2', { style: 'margin-top:0' }, 'Resultado de comprobaciones automáticas'),
+        banner,
+        list
+      )
+    );
+  }
+
+  function checkRow(c, i, draw) {
+    const st = c.kind === 'manual'
+      ? ['manual', '🔍 Verificar manualmente']
+      : c.passed
+        ? ['ok', '✔ Correcto']
+        : c.kind === 'warning'
+          ? ['warning', '▲ Advertencia']
+          : ['problem', '✖ Problema'];
+    return h('li', { class: 'check ' + st[0] },
+      h('strong', {}, `${st[1]} (${CONFIG.labels[c.category]}): `),
+      c.msg,
+      c.items && c.items.length ? h('ul', { class: 'code' }, c.items.map((x) => h('li', {}, h('code', {}, x)))) : null,
+      c.id === 'contrast' ? h('button', { type: 'button', class: 'link', style: 'margin-left:.6rem', onclick: () => { ev.auto.checks.splice(i, 1); draw(); } }, 'Quitar') : null
+    );
+  }
+
+  function checkPanel() {
+    return h('div', {}, CAT.map((cat) => {
+      const countSpan = h('span', { class: 'muted' });
+      const updateCatProgress = () => {
+        const done = CHECKLIST[cat].filter(([id]) => (ev.answers[id] || {}).status).length;
+        countSpan.textContent = `${done} / ${CHECKLIST[cat].length} evaluados`;
+      };
+      updateCatProgress();
+
+      return h('section', { class: 'cat' },
+        h('div', { class: 'cat-head' },
+          h('h2', { style: 'margin:0' }, `${CONFIG.labels[cat]} (Peso global: ${Math.round(ev.cfg.weights[cat] * 100)}%)`),
+          countSpan
+        ),
+        CHECKLIST[cat].map(([id, label, rec]) => {
+          const a = (ev.answers[id] = ev.answers[id] || { status: '', note: '', evidence: '' });
+          const fs = h('fieldset', { class: 'item' + (a.status ? ' st-' + a.status : '') });
+          const syncStyle = () => {
+            fs.className = 'item' + (a.status ? ' st-' + a.status : '');
+            updateCatProgress();
+            updateLive();
+          };
+
+          fs.append(
+            h('legend', {}, label),
+            h('p', { class: 'muted', style: 'font-size:.83rem;margin-bottom:.5rem' }, `Criterio recomendado: ${rec}`),
+            h('div', { class: 'radios' },
+              ...STATUS.map(([v, l]) => h('label', { class: 'radio' },
+                h('input', {
+                  type: 'radio',
+                  name: 'st-' + id,
+                  value: v,
+                  checked: a.status === v,
+                  onchange: () => { a.status = v; syncStyle(); }
+                }),
+                l
+              )),
+              h('button', {
+                type: 'button',
+                class: 'btn sm',
+                onclick: () => {
+                  a.status = '';
+                  fs.querySelectorAll(`input[name="st-${id}"]`).forEach((r) => { r.checked = false; });
+                  syncStyle();
+                }
+              }, 'Limpiar')
+            ),
+            h('div', { class: 'grid' },
+              field('Observaciones', h('input', { type: 'text', maxlength: 300, placeholder: 'Detalles o barreras detectadas...', value: a.note, oninput: (e) => { a.note = e.target.value; } })),
+              field('Evidencia', h('input', { type: 'text', maxlength: 300, placeholder: 'Menú, captura o minuto de prueba...', value: a.evidence, oninput: (e) => { a.evidence = e.target.value; } }))
+            )
+          );
+          return fs;
+        })
+      );
+    }));
+  }
+
+  const group = (title, items) => items.length ? h('div', { style: 'margin-top:.85rem' },
+    h('h4', {}, title),
+    h('ul', {}, items.map((i) => h('li', {},
+      i.level === 'warning' ? '▲ Advertencia: ' : i.level === 'manual' ? '🔍 Verificar manualmente: ' : '',
+      i.text
+    )))
+  ) : null;
+
+  function resultsPanel() {
+    const r = buildReport(ev), g = r.global, cfg = ev.cfg;
+    const formula = CAT.map((c) => `${CONFIG.labels[c]} ${sc(r.categories[c].score)}×${Math.round(cfg.weights[c] * 100)}%`).join(' + ');
+    const ringColor = g.score === null ? 'var(--mu)' : g.score >= cfg.thresholds.green ? 'var(--ok)' : g.score >= cfg.thresholds.yellow ? 'var(--warn)' : 'var(--bad)';
+
+    return h('section', {},
+      h('div', { class: 'hero' },
+        h('div', {
+          class: 'ring',
+          role: 'img',
+          'aria-label': `Score global ${sc(g.score)} de 100`,
+          style: `--p:${g.score || 0};--ring-color:${ringColor}`
+        }, h('span', {}, sc(g.score))),
+        h('div', {},
+          h('h2', { style: 'margin-top:0' }, ev.game.name || 'Juego sin nombre'),
+          h('p', { class: 'muted' }, `${ev.game.platform}${ev.game.version ? ' · Versión ' + ev.game.version : ''}${ev.game.evaluator ? ' · Evaluador/a: ' + ev.game.evaluator : ''} · ${fmt(ev.createdAt)}`),
+          badge(r.classification),
+          h('p', { style: 'margin-top:.6rem' }, r.classification.text + (g.complete ? '' : ' Evaluación incompleta: el score es provisional y pondera únicamente los criterios evaluados.')),
+          h('p', { class: 'muted', style: 'font-size:.86rem;margin-bottom:0' }, 'Ponderación: ' + formula)
+        )
+      ),
+      ev.auto.source === 'demo' ? h('p', { class: 'note' }, 'Atención: este informe incluye resultados del HTML de demostración.') : null,
+      CAT.map((cat) => {
+        const c = r.categories[cat], m = c.manual, only = (l) => l.filter((x) => x.cat === cat);
+        return h('article', { class: 'cat' },
+          h('div', { class: 'cat-head' },
+            h('h3', { style: 'margin:0' }, `${CONFIG.labels[cat]}: ${sc(c.score)}`),
+            badge(PA.classify(c.score, cfg))
+          ),
+          bar('Puntuación de categoría', c.score),
+          h('p', { class: 'muted', style: 'font-size:.88rem' },
+            `Checklist manual: ${pc(m.score)} (peso ${Math.round(cfg.mix.manual * 100)}%) · Análisis automático: ${pc(c.auto.score)} (peso ${Math.round(cfg.mix.auto * 100)}%) · Peso en score global: ${Math.round(cfg.weights[cat] * 100)}%`
+          ),
+          h('p', { class: 'muted', style: 'font-size:.88rem' },
+            `Cumple: ${m.yes} · No cumple: ${m.no} · No aplica: ${m.na} (excluido) · Sin evaluar: ${m.pending}${c.complete ? ' · Categoría completa' : ' · Categoría incompleta'}`
+          ),
+          group('Barreras y problemas detectados', only(r.issues)),
+          group('Recomendaciones de mejora', only(r.recs)),
+          group('Evidencias registradas', only(r.evidence))
+        );
+      })
+    );
+  }
+
+  const panels = { game: gamePanel, auto: autoPanel, check: checkPanel, res: resultsPanel };
+
+  /* ---------- Historial ---------- */
+  function historyView() {
+    const q = h('input', { type: 'search', id: 'q', placeholder: 'Filtrar por título...' });
+    const sel = h('select', {}, h('option', { value: '' }, 'Todas las plataformas'), PLATFORMS.map((p) => h('option', { value: p }, p)));
+    const fileIn = h('input', {
+      type: 'file',
+      accept: 'application/json,.json',
+      style: 'display:none',
+      onchange: (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result));
+            const imported = data.evaluation || data;
+            if (!imported || !imported.game || !imported.game.name) throw new Error('Formato inválido');
+            imported.id = imported.id || uid();
+            store.upsert(imported);
+            toast(`Evaluación de "${imported.game.name}" importada.`);
+            draw();
+          } catch {
+            toast('No se pudo importar el archivo JSON.');
+          }
+        };
+        reader.readAsText(file);
+      }
+    });
+
+    const body = h('tbody'), empty = h('p', { class: 'empty', role: 'status' });
+    const draw = () => {
+      const rows = store.loadAll().filter((e) =>
+        e.game.name.toLowerCase().includes(q.value.trim().toLowerCase()) &&
+        (!sel.value || e.game.platform === sel.value)
+      );
+      empty.textContent = rows.length ? '' : 'No hay evaluaciones que coincidan con el filtro.';
+      body.replaceChildren(...rows.map((e) => {
+        const r = buildReport(e), n = e.game.name;
+        return h('tr', {},
+          h('th', { scope: 'row' }, n),
+          h('td', {}, e.game.platform),
+          h('td', {}, fmt(e.updatedAt || e.createdAt)),
+          h('td', {}, h('strong', {}, sc(r.global.score)), ' ', badge(r.classification)),
+          h('td', { class: 'actions' },
+            h('button', { type: 'button', class: 'btn sm', 'aria-label': 'Abrir ' + n, onclick: () => openEval(e, 'res') }, 'Abrir'),
+            h('button', { type: 'button', class: 'btn sm', 'aria-label': 'Exportar ' + n, onclick: () => exportEvaluation(e) }, 'Exportar'),
+            h('button', {
+              type: 'button',
+              class: 'btn sm danger',
+              'aria-label': 'Eliminar ' + n,
+              onclick: () => {
+                if (confirm(`¿Eliminar la evaluación de "${n}"? Esta acción no se puede deshacer.`)) {
+                  store.remove(e.id);
+                  toast('Evaluación eliminada.');
+                  draw();
+                }
+              }
+            }, 'Eliminar')
+          )
+        );
+      }));
+    };
+
+    q.addEventListener('input', draw);
+    sel.addEventListener('change', draw);
+    draw();
+
+    return [
+      h('header', { class: 'top' },
+        h('h1', {}, 'Historial de evaluaciones'),
+        h('div', { class: 'actions' },
+          fileIn,
+          h('button', { type: 'button', class: 'btn', onclick: () => fileIn.click() }, 'Importar JSON'),
+          h('button', { type: 'button', class: 'btn primary', onclick: () => go('new') }, '✚ Nueva evaluación')
+        )
+      ),
+      h('div', { class: 'actions', style: 'margin-bottom:1rem' },
+        field('Buscar por juego', q),
+        field('Plataforma', sel)
+      ),
+      h('div', { class: 'scroll' },
+        h('table', {},
+          h('thead', {}, h('tr', {}, ['Juego', 'Plataforma', 'Última actualización', 'Resultado', 'Acciones'].map((t) => h('th', { scope: 'col' }, t)))),
+          body
+        )
+      ),
+      empty
+    ];
+  }
+
+  const about = () => [
+    h('header', { class: 'top' }, h('h1', {}, 'Acerca de PlayAble Audit')),
+    h('section', { class: 'card' },
+      h('h2', { style: 'margin-top:0' }, 'Metodología de evaluación'),
+      h('p', {}, 'PlayAble Audit es una herramienta local en un único archivo (sin backend ni dependencias externas) para auditar la accesibilidad de videojuegos combinando inspección automática de interfaces HTML y una checklist manual estructurada en cuatro categorías: Visual (30%), Auditiva (25%), Motora (25%) y Cognitiva (20%).'),
+      h('p', {}, 'Cada categoría combina por defecto un 60% de puntuación manual y un 40% de análisis automático (renormalizando los pesos si solo existe una de las dos fuentes). Los ítems marcados como "No aplica" se excluyen sin penalizar, mientras que los ítems "Sin evaluar" marcan el resultado como provisional.'),
+      h('p', { class: 'muted', style: 'margin-bottom:0' }, 'Todos los datos se almacenan localmente en tu navegador mediante localStorage y pueden exportarse o importarse en formato JSON en cualquier momento.')
+    )
+  ];
+
+  render();
+})();
+</script>
+</body>
+</html>
